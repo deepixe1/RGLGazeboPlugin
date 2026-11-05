@@ -70,7 +70,8 @@ private:
 
     bool ShouldRayTrace(std::chrono::steady_clock::duration sim_time,
                         bool paused);
-    void RayTrace(std::chrono::steady_clock::duration sim_time);
+    void RayTrace(std::chrono::steady_clock::duration schedule_time,
+                  std::chrono::steady_clock::duration sample_time);
 
     bool FetchLaserScanResult();
     bool FetchPointCloudResult(rgl_node_t formatNode);

@@ -252,13 +252,14 @@ bool RGLServerPluginInstance::ShouldRayTrace(std::chrono::steady_clock::duration
     return true;
 }
 
-void RGLServerPluginInstance::RayTrace(std::chrono::steady_clock::duration simTime)
+void RGLServerPluginInstance::RayTrace(std::chrono::steady_clock::duration scheduleTime,
+                                     std::chrono::steady_clock::duration sampleTime)
 {
     if (streamPattern || rglNodesUseRays.size() > 1) {
         UpdateAlternatingLidarPattern();
     }
 
-    lastRaytraceTime = simTime;
+    lastRaytraceTime = scheduleTime;
 
     if (!CheckRGL(rgl_graph_run(rglNodeRaytrace))) {
         gzerr << "Failed to perform raytrace.\n";
@@ -270,14 +271,14 @@ void RGLServerPluginInstance::RayTrace(std::chrono::steady_clock::duration simTi
             gzerr << "Failed to fetch LaserScan result data from RGL lidar.\n";
             return;
         }
-        auto msg = CreateLaserScanMsg(simTime, frameId);
+        auto msg = CreateLaserScanMsg(sampleTime, frameId);
         laserScanPublisher.Publish(msg);
     } else {  // publish PointCloud
         if (!FetchPointCloudResult(rglNodeFormatPointCloudSensor)) {
             gzerr << "Failed to fetch PointCloud result data (sensor frame) from RGL lidar.\n";
             return;
         }
-        auto msg = CreatePointCloudMsg(simTime, frameId);
+        auto msg = CreatePointCloudMsg(sampleTime, frameId);
         pointCloudPublisher.Publish(msg);
     }
 
@@ -286,7 +287,7 @@ void RGLServerPluginInstance::RayTrace(std::chrono::steady_clock::duration simTi
             gzerr << "Failed to fetch PointCloud result data (world frame) from RGL lidar.\n";
             return;
         }
-        auto msg = CreatePointCloudMsg(simTime, worldFrameId);
+        auto msg = CreatePointCloudMsg(sampleTime, worldFrameId);
         pointCloudWorldPublisher.Publish(msg);
     }
 }

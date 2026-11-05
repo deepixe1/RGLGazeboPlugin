@@ -46,8 +46,12 @@ void RGLServerPluginInstance::PreUpdate(
         gz::sim::EntityComponentManager& ecm)
 {
     if (ShouldRayTrace(info.simTime, info.paused)) {
+        // PreUpdate sees the state from before this physics step. simTime is
+        // the time reached AFTER the step; keep scheduling on that clock but
+        // stamp the measurements with the time of the pose used for raytracing.
+        const auto sampleTime = info.simTime - info.dt;
         UpdateLidarPose(ecm);
-        RayTrace(info.simTime);
+        RayTrace(info.simTime, sampleTime);
     }
 }
 
