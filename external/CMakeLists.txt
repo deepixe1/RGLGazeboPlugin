@@ -23,10 +23,18 @@ if((RGL_CUSTOM_LIBRARY_PATH AND NOT RGL_CUSTOM_API_HEADER_PATH) OR
                          to finish custom RobotecGPULidar configuration")
 endif()
 
+set(RGL_BUNDLED_LIBRARY_PATH "${CMAKE_CURRENT_SOURCE_DIR}/RobotecGPULidar/lib/${RGL_SO_FILENAME}")
+set(RGL_BUNDLED_INCLUDE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/RobotecGPULidar/include")
+
 if(RGL_CUSTOM_LIBRARY_PATH AND RGL_CUSTOM_API_HEADER_PATH) # Copy custom RobotecGPULidar from the provided location
     file(MAKE_DIRECTORY ${RGL_LIBRARY_DIR})
     file(COPY ${RGL_CUSTOM_LIBRARY_PATH} DESTINATION ${RGL_LIBRARY_DIR})
     file(COPY ${RGL_CUSTOM_API_HEADER_PATH} DESTINATION ${RGL_PROJECT_DIR})
+elseif(EXISTS "${RGL_BUNDLED_LIBRARY_PATH}" AND EXISTS "${RGL_BUNDLED_INCLUDE_DIR}/rgl/api/core.h") # Use vendored LFS binary and header
+    message(STATUS "Using bundled RobotecGPULidar from ${CMAKE_CURRENT_SOURCE_DIR}/RobotecGPULidar")
+    file(MAKE_DIRECTORY ${RGL_LIBRARY_DIR})
+    file(COPY "${RGL_BUNDLED_LIBRARY_PATH}" DESTINATION ${RGL_LIBRARY_DIR})
+    file(COPY "${RGL_BUNDLED_INCLUDE_DIR}" DESTINATION ${RGL_PROJECT_DIR})
 else() # Download RobotecGPULidar from the release
     set(RGL_TAG "v0.21.0")
     set(RGL_API_CORE_HEADER_PATH "${RGL_API_HEADERS_DIR}/core.h")

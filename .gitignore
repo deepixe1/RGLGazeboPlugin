@@ -39,5 +39,8 @@ cmake-build-debug
 
 external/*
 !external/CMakeLists.txt
+!external/RobotecGPULidar/
+!external/RobotecGPULidar/**
+!external/RobotecGPULidar/lib/libRobotecGPULidar.so
 
 log
