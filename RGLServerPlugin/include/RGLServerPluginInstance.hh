@@ -84,6 +84,8 @@ private:
     std::string topicName;
     std::string frameId;
     rgl_vec2f lidarMinMaxRange;
+    rgl_vec2f rglRayMinMaxRange;
+    float rayStartOffset = 0.0f;
     gz::math::Angle scanHMin;
     gz::math::Angle scanHMax;
     int scanHSamples;

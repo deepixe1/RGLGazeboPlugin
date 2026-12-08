@@ -77,6 +77,23 @@ bool RGLServerPluginInstance::LoadConfiguration(const std::shared_ptr<const sdf:
         return false;
     }
 
+    if (sdf->HasElement("ray_start_offset")) {
+        rayStartOffset = sdf->Get<float>("ray_start_offset");
+        if (rayStartOffset < 0.0f || rayStartOffset >= lidarMinMaxRange.value[1]) {
+            gzerr << "ray_start_offset must be in [0, range.max). Disabling plugin.\n";
+            return false;
+        }
+    }
+    rglRayMinMaxRange.value[0] = std::max(0.0f, lidarMinMaxRange.value[0] - rayStartOffset);
+    rglRayMinMaxRange.value[1] = lidarMinMaxRange.value[1] - rayStartOffset;
+    if (rayStartOffset > 0.0f) {
+        for (auto& ray : lidarPattern) {
+            ray.value[0][3] += ray.value[0][2] * rayStartOffset;
+            ray.value[1][3] += ray.value[1][2] * rayStartOffset;
+            ray.value[2][3] += ray.value[2][2] * rayStartOffset;
+        }
+    }
+
     // Split a chronological preset into small scans, one per simulation update.
     if (sdf->HasElement("pattern_subscan_size")) {
         const auto subscanSize = sdf->Get<int>("pattern_subscan_size");
@@ -142,7 +159,7 @@ void RGLServerPluginInstance::CreateLidar(gz::sim::Entity entity,
         alternatingPatternIndex = lidarPattern.size() / lidarPatternSampleSize - 1;
     }
 
-    if (!CheckRGL(rgl_node_rays_set_range(&rglNodeSetRange, &lidarMinMaxRange, 1)) ||
+    if (!CheckRGL(rgl_node_rays_set_range(&rglNodeSetRange, &rglRayMinMaxRange, 1)) ||
         !CheckRGL(rgl_node_rays_transform(&rglNodeLidarPose, &identity)) ||
         !CheckRGL(rgl_node_raytrace(&rglNodeRaytrace, nullptr)) ||
         !CheckRGL(rgl_node_points_compact_by_field(&rglNodeCompact, RGL_FIELD_IS_HIT_I32)) ||
@@ -297,6 +314,13 @@ bool RGLServerPluginInstance::FetchLaserScanResult()
     if (!CheckRGL(rgl_graph_get_result_data(rglNodeYieldLaserScan, RGL_FIELD_DISTANCE_F32, resultLaserScan.distances.data())) ||
         !CheckRGL(rgl_graph_get_result_data(rglNodeYieldLaserScan, RGL_FIELD_LASER_RETRO_F32, resultLaserScan.intensities.data()))) {
         return false;
+    }
+    if (rayStartOffset > 0.0f) {
+        for (float& dist : resultLaserScan.distances) {
+            if (std::isfinite(dist)) {
+                dist += rayStartOffset;
+            }
+        }
     }
     return true;
 }
